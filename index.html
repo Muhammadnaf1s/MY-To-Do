@@ -2,13 +2,31 @@
 <html lang="en" data-tema="terang">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Daily Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MY To-Do</title>
+  <meta name="theme-color" content="#FFD35C">
+  <meta name="description" content="MY To-Do: tasks, goals and quick links in one place.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MY To-Do">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body id="atas">
+<body id="atas" data-tahap="splash">
 
-  <!-- HEADER -->
+  <section id="splash" class="layar splash" aria-label="Loading MY To-Do">
+    <img class="logo-splash" src="icons/icon-192.png" alt="" width="96" height="96">
+    <p class="judul-layar">MY To-Do</p>
+    <span class="garis-muat" aria-hidden="true"></span>
+  </section>
+
+  <section id="mulai" class="layar mulai" aria-label="Start" hidden>
+    <h1 class="judul-layar">MY To-Do</h1>
+    <button id="tombolMulaiApp" class="tombol-hijau" type="button">Start</button>
+  </section>
+
   <header id="sampul" class="sampul" data-fase="malam">
     <hgroup class="salam">
       <p id="sapaan" class="sapaan">Hello</p>
@@ -21,7 +39,6 @@
     <p class="jam"><span id="jam" class="angka">00:00</span><span id="detik" class="detik angka">00</span></p>
     <p id="tanggal" class="tanggal"></p>
 
-    <!-- SUN / MOON -->
     <svg id="langit" class="langit" viewBox="0 0 200 200" role="img" aria-label="Sun or moon showing the time of day">
       <defs>
         <radialGradient id="gSinar"><stop offset="0" stop-color="#FFB347" stop-opacity=".55"/><stop offset="1" stop-color="#FF873F" stop-opacity="0"/></radialGradient>
@@ -51,14 +68,14 @@
     </svg>
   </header>
 
-  <!-- TOP NAVIGATION -->
   <nav class="navatas" aria-label="Main navigation">
     <a class="beranda" href="#atas">Home</a>
     <ul class="daftar-nav">
       <li><a href="#tugas">Task list</a></li>
-      <li><a href="#timer">Focus timer</a></li>
+      <li><a href="#goal">Goals</a></li>
       <li><a href="#tautan">Quick links</a></li>
     </ul>
+    <button id="tombolInstal" class="tombol-tema" type="button" hidden>Install app</button>
     <button id="tombolTema" class="tombol-tema" type="button" aria-label="Switch to dark mode">
       <span class="ikon-tema" aria-hidden="true"></span>
       <span id="labelTema">Dark</span>
@@ -67,7 +84,6 @@
 
   <main class="tata-letak">
 
-    <!-- MAIN CONTENT -->
     <article id="tugas" class="panel tugas">
       <header class="kepala-panel">
         <h2>Task list</h2>
@@ -90,30 +106,20 @@
       <p id="tugasKosong" class="kosong" hidden>No tasks yet. Write your first one in the field above.</p>
     </article>
 
-    <!-- SIDEBAR -->
-    <aside class="samping" aria-label="Timer and quick links">
-      <section id="timer" class="panel timer">
-        <h2>Focus timer</h2>
-        <figure class="kotak-cincin">
-          <svg class="cincin" viewBox="0 0 120 120" aria-hidden="true">
-            <defs>
-              <linearGradient id="gCincin" x1="0" y1="0" x2="1" y2="1">
-                <stop class="cincin-a" offset="0"/><stop class="cincin-b" offset=".55"/><stop class="cincin-c" offset="1"/>
-              </linearGradient>
-            </defs>
-            <circle class="cincin-jalur" cx="60" cy="60" r="54"/>
-            <circle id="batangCincin" class="cincin-batang" cx="60" cy="60" r="54"/>
-          </svg>
-          <figcaption class="teks-cincin">
-            <span id="tampilanWaktu" class="tampilan-waktu angka">25:00</span>
-            <span id="statusWaktu" class="status-waktu">Ready to focus</span>
-          </figcaption>
-        </figure>
-        <p class="baris-tombol">
-          <button id="tombolMulai" class="tombol utama" type="button">Start</button>
-          <button id="tombolJeda" class="tombol" type="button" disabled>Stop</button>
-          <button id="tombolUlang" class="tombol" type="button">Reset</button>
-        </p>
+    <aside class="samping" aria-label="Goals and quick links">
+      <section id="goal" class="panel goal">
+        <header class="kepala-panel">
+          <h2>Goals</h2>
+          <span id="jumlahGoal" class="lencana"><span class="angka">0</span> achieved</span>
+        </header>
+        <form id="formGoal" class="form-goal" autocomplete="off">
+          <input id="namaGoal" type="text" placeholder="What do you want to achieve?" maxlength="60" aria-label="Goal" required>
+          <label class="label-tenggat" for="tenggatGoal">Target date (optional)</label>
+          <input id="tenggatGoal" type="date">
+          <button class="tombol utama" type="submit">Add goal</button>
+        </form>
+        <ul id="daftarGoal" class="daftar-goal"></ul>
+        <p id="goalKosong" class="kosong" hidden>No goals yet. Set your first one above.</p>
       </section>
 
       <section id="tautan" class="panel tautan">
@@ -129,7 +135,6 @@
 
   </main>
 
-  <!-- FOOTER -->
   <footer class="kaki">
     <nav aria-label="Footer navigation">
       <a class="kembali" href="#atas">Back to top</a>

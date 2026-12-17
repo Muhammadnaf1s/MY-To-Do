@@ -1,0 +1,6 @@
+{
+  "name": "my-to-do",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MY To-Do: tasks, goals and quick links in one place. Static PWA, deployable to any static host."
+}

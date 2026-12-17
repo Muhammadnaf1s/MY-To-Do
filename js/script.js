@@ -19,7 +19,6 @@
     anak.forEach((a) => node.append(a));
     return node;
   }
-  /* Writes text into an element and wraps every number in .angka so it uses the Kids Magazine font */
   function isiAngka(el, teks) {
     el.replaceChildren(...String(teks).split(/(\d+)/).filter(Boolean).map((bagian) =>
       /^\d+$/.test(bagian) ? buat('span', { className: 'angka', textContent: bagian }) : document.createTextNode(bagian)));
@@ -32,12 +31,31 @@
     akar.setAttribute('data-tema', tema);
     $('#labelTema').textContent = tema === 'gelap' ? 'Light' : 'Dark';
     tombolTema.setAttribute('aria-label', 'Switch to ' + (tema === 'gelap' ? 'light' : 'dark') + ' mode');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = tema === 'gelap' ? '#0B0A1F' : '#FFD35C';
   }
   terapkanTema(simpan.ambil('dasbor.tema', 'terang'));
   tombolTema.addEventListener('click', () => {
     const berikut = akar.getAttribute('data-tema') === 'gelap' ? 'terang' : 'gelap';
     terapkanTema(berikut);
     simpan.tulis('dasbor.tema', berikut);
+  });
+
+  /* ---------- Splash screen and start screen ---------- */
+  const badan = document.body, splash = $('#splash'), layarMulai = $('#mulai'), tombolApp = $('#tombolMulaiApp');
+  setTimeout(() => {
+    splash.classList.add('keluar');
+    setTimeout(() => {
+      splash.hidden = true;
+      layarMulai.hidden = false;
+      badan.dataset.tahap = 'mulai';
+      tombolApp.focus();
+    }, 350);
+  }, 1900);
+  tombolApp.addEventListener('click', () => {
+    badan.dataset.tahap = 'app';
+    layarMulai.hidden = true;
+    window.scrollTo(0, 0);
   });
 
   /* ---------- Greeting, clock, date, sun or moon ---------- */
@@ -85,64 +103,11 @@
   inputNama.addEventListener('keydown', (e) => { if (e.key === 'Escape') tampilkanTombolNama(); });
   tampilkanTombolNama();
 
-  /* ---------- Focus timer (fixed 25 minutes) ---------- */
-  const DURASI = 25 * 60;
-  const KELILING = 2 * Math.PI * 54;
-  let sisa = DURASI;
-  let selesaiPada = 0;
-  let pewaktu = null;
-  const tombolMulai = $('#tombolMulai'), tombolJeda = $('#tombolJeda'), tombolUlang = $('#tombolUlang');
-
-  function gambarTimer(status) {
-    const teks = nol(Math.floor(sisa / 60)) + ':' + nol(sisa % 60);
-    $('#tampilanWaktu').textContent = teks;
-    $('#batangCincin').style.strokeDashoffset = KELILING * (1 - sisa / DURASI);
-    if (status) $('#statusWaktu').textContent = status;
-    document.title = pewaktu ? teks + ' · Focus' : 'Daily Dashboard';
-  }
-  function detak() {
-    sisa = Math.max(0, Math.round((selesaiPada - Date.now()) / 1000));
-    if (sisa === 0) {
-      hentikanTimer();
-      gambarTimer("Time's up! Take a break.");
-      return;
-    }
-    gambarTimer();
-  }
-  function hentikanTimer() {
-    clearInterval(pewaktu);
-    pewaktu = null;
-    tombolMulai.disabled = false;
-    tombolJeda.disabled = true;
-  }
-  tombolMulai.addEventListener('click', () => {
-    if (pewaktu) return;
-    if (sisa === 0) sisa = DURASI;
-    selesaiPada = Date.now() + sisa * 1000;
-    pewaktu = setInterval(detak, 250);
-    tombolMulai.disabled = true;
-    tombolJeda.disabled = false;
-    gambarTimer('Stay focused');
-  });
-  tombolJeda.addEventListener('click', () => {
-    if (!pewaktu) return;
-    detak();
-    hentikanTimer();
-    gambarTimer('Paused');
-  });
-  tombolUlang.addEventListener('click', () => {
-    hentikanTimer();
-    sisa = DURASI;
-    gambarTimer('Ready to focus');
-  });
-  gambarTimer();
-
   /* ---------- Task list ---------- */
   let tugas = simpan.ambil('dasbor.tugas', []);
   const daftarTugas = $('#daftarTugas');
   const simpanTugas = () => simpan.tulis('dasbor.tugas', tugas);
 
-  /* Sort order: changes the view and remembers the choice */
   let modeUrut = simpan.ambil('dasbor.urutan', 'baru');
   const pilihUrutan = $('#pilihUrutan');
   pilihUrutan.value = modeUrut;
@@ -213,6 +178,64 @@
   });
   gambarTugas();
 
+  /* ---------- Goals ---------- */
+  let goal = simpan.ambil('dasbor.goal', []);
+  const daftarGoal = $('#daftarGoal');
+  const simpanGoal = () => simpan.tulis('dasbor.goal', goal);
+
+  function teksTenggat(g) {
+    if (!g.tenggat) return { teks: g.progres >= 100 ? 'Achieved' : 'No target date', lewat: false };
+    const [y, m, d] = g.tenggat.split('-').map(Number);
+    const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
+    const selisih = Math.round((new Date(y, m - 1, d) - hariIni) / 864e5);
+    const tgl = new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (g.progres >= 100) return { teks: 'Achieved · target ' + tgl, lewat: false };
+    if (selisih < 0) return { teks: 'Overdue by ' + (-selisih) + (selisih === -1 ? ' day' : ' days') + ' · ' + tgl, lewat: true };
+    if (selisih === 0) return { teks: 'Due today · ' + tgl, lewat: false };
+    if (selisih === 1) return { teks: 'Due tomorrow · ' + tgl, lewat: false };
+    return { teks: selisih + ' days left · ' + tgl, lewat: false };
+  }
+
+  function gambarGoal() {
+    daftarGoal.replaceChildren();
+    goal.forEach((g) => {
+      const tercapai = g.progres >= 100;
+      const info = teksTenggat(g);
+      const tenggat = buat('p', { className: 'tenggat-goal' + (info.lewat ? ' lewat' : '') });
+      isiAngka(tenggat, info.teks);
+
+      const hapus = buat('button', { className: 'tombol-kecil hapus', type: 'button', textContent: 'Delete' });
+      hapus.setAttribute('aria-label', 'Delete goal: ' + g.nama);
+      hapus.addEventListener('click', () => { goal = goal.filter((x) => x.id !== g.id); simpanGoal(); gambarGoal(); });
+
+      const persen = buat('span', { className: 'persen' });
+      isiAngka(persen, g.progres + '%');
+      const geser = buat('input', { type: 'range', min: 0, max: 100, step: 5, value: g.progres });
+      geser.setAttribute('aria-label', 'Progress for ' + g.nama);
+      geser.addEventListener('input', () => { g.progres = Number(geser.value); isiAngka(persen, g.progres + '%'); simpanGoal(); });
+      geser.addEventListener('change', gambarGoal);
+
+      daftarGoal.append(buat('li', { className: tercapai ? 'goal-tercapai' : '' },
+        buat('div', { className: 'baris-goal' }, buat('span', { className: 'nama-goal', textContent: g.nama }), hapus),
+        tenggat,
+        buat('div', { className: 'baris-progres' }, geser, persen)));
+    });
+    isiAngka($('#jumlahGoal'), goal.filter((g) => g.progres >= 100).length + ' achieved');
+    $('#goalKosong').hidden = goal.length > 0;
+  }
+
+  $('#formGoal').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nama = $('#namaGoal').value.trim();
+    if (!nama) return;
+    goal.unshift({ id: Date.now(), nama, tenggat: $('#tenggatGoal').value, progres: 0 });
+    simpanGoal();
+    gambarGoal();
+    e.target.reset();
+    $('#namaGoal').focus();
+  });
+  gambarGoal();
+
   /* ---------- Quick links ---------- */
   const tautanAwal = [
     { id: 1, nama: 'Google', url: 'https://www.google.com' },
@@ -255,4 +278,21 @@
   });
   $('#urlTautan').addEventListener('input', (e) => e.target.setCustomValidity(''));
   gambarTautan();
+
+  /* ---------- Install as an app (PWA) ---------- */
+  let promptInstal = null;
+  const tombolInstal = $('#tombolInstal');
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstal = e; tombolInstal.hidden = false; });
+  tombolInstal.addEventListener('click', async () => {
+    if (!promptInstal) return;
+    promptInstal.prompt();
+    await promptInstal.userChoice;
+    promptInstal = null;
+    tombolInstal.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { tombolInstal.hidden = true; });
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 })();
