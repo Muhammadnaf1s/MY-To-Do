@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MY To-Do</title>
   <meta name="theme-color" content="#FFD35C">
-  <meta name="description" content="MY To-Do: tasks, goals and quick links in one place.">
+  <meta name="description" content="MY To-Do: tasks, habits and quick links in one place.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -72,7 +72,8 @@
     <a class="beranda" href="#atas">Home</a>
     <ul class="daftar-nav">
       <li><a href="#tugas">Task list</a></li>
-      <li><a href="#goal">Goals</a></li>
+      <li><a href="#pesanan">Pesanan</a></li>
+      <li><a href="#habit">Habits</a></li>
       <li><a href="#tautan">Quick links</a></li>
     </ul>
     <button id="tombolInstal" class="tombol-tema" type="button" hidden>Install app</button>
@@ -106,20 +107,37 @@
       <p id="tugasKosong" class="kosong" hidden>No tasks yet. Write your first one in the field above.</p>
     </article>
 
-    <aside class="samping" aria-label="Goals and quick links">
-      <section id="goal" class="panel goal">
+    <article id="pesanan" class="panel pesanan">
+      <header class="kepala-panel">
+        <h2>Pesanan</h2>
+        <span id="jumlahPesanan" class="lencana"><span class="angka">0</span> belum selesai</span>
+      </header>
+      <p id="peringatanPesanan" class="peringatan" role="status" aria-live="polite" hidden></p>
+      <form id="formPesanan" class="form-pesanan" autocomplete="off">
+        <input id="judulPesanan" type="text" placeholder="Nama pesanan yang harus dikerjakan" maxlength="120" aria-label="Nama pesanan" required>
+        <textarea id="deskripsiPesanan" rows="3" maxlength="600" placeholder="Detail pesanan (opsional)" aria-label="Detail pesanan"></textarea>
+        <div class="kolom-ganda">
+          <input id="tenggatPesanan" type="date" aria-label="Deadline pesanan">
+          <input id="bayaranPesanan" type="number" min="0" step="1000" inputmode="numeric" placeholder="Bayaran (Rp)" aria-label="Bayaran pesanan">
+        </div>
+        <button class="tombol utama" type="submit">Tambah pesanan</button>
+      </form>
+      <ul id="daftarPesanan" class="daftar-pesanan"></ul>
+      <p id="pesananKosong" class="kosong" hidden>Belum ada pesanan. Tambahkan yang pertama di atas.</p>
+    </article>
+
+    <aside class="samping" aria-label="Habits and quick links">
+      <section id="habit" class="panel habit">
         <header class="kepala-panel">
-          <h2>Goals</h2>
-          <span id="jumlahGoal" class="lencana"><span class="angka">0</span> achieved</span>
+          <h2>Habits</h2>
+          <span id="jumlahHabit" class="lencana"><span class="angka">0</span> done today</span>
         </header>
-        <form id="formGoal" class="form-goal" autocomplete="off">
-          <input id="namaGoal" type="text" placeholder="What do you want to achieve?" maxlength="60" aria-label="Goal" required>
-          <label class="label-tenggat" for="tenggatGoal">Target date (optional)</label>
-          <input id="tenggatGoal" type="date">
-          <button class="tombol utama" type="submit">Add goal</button>
+        <form id="formHabit" class="baris-tambah" autocomplete="off">
+          <input id="inputHabit" type="text" placeholder="What habit do you want to track?" maxlength="120" aria-label="New habit" required>
+          <button class="tombol utama" type="submit">Add habit</button>
         </form>
-        <ul id="daftarGoal" class="daftar-goal"></ul>
-        <p id="goalKosong" class="kosong" hidden>No goals yet. Set your first one above.</p>
+        <ul id="daftarHabit" class="daftar-habit"></ul>
+        <p id="habitKosong" class="kosong" hidden>No habits yet. Add your first one above.</p>
       </section>
 
       <section id="tautan" class="panel tautan">

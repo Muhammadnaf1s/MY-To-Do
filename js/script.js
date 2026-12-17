@@ -178,63 +178,215 @@
   });
   gambarTugas();
 
-  /* ---------- Goals ---------- */
-  let goal = simpan.ambil('dasbor.goal', []);
-  const daftarGoal = $('#daftarGoal');
-  const simpanGoal = () => simpan.tulis('dasbor.goal', goal);
+  /* ---------- Pesanan (tugas dengan deadline dan bayaran) ---------- */
+  let pesanan = simpan.ambil('dasbor.pesanan', []);
+  const daftarPesanan = $('#daftarPesanan');
+  const simpanPesanan = () => simpan.tulis('dasbor.pesanan', pesanan);
+  const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
 
-  function teksTenggat(g) {
-    if (!g.tenggat) return { teks: g.progres >= 100 ? 'Achieved' : 'No target date', lewat: false };
-    const [y, m, d] = g.tenggat.split('-').map(Number);
+  function sisaHari(tenggat) {
+    if (!tenggat) return null;
+    const [y, m, d] = tenggat.split('-').map(Number);
     const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
-    const selisih = Math.round((new Date(y, m - 1, d) - hariIni) / 864e5);
-    const tgl = new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    if (g.progres >= 100) return { teks: 'Achieved · target ' + tgl, lewat: false };
-    if (selisih < 0) return { teks: 'Overdue by ' + (-selisih) + (selisih === -1 ? ' day' : ' days') + ' · ' + tgl, lewat: true };
-    if (selisih === 0) return { teks: 'Due today · ' + tgl, lewat: false };
-    if (selisih === 1) return { teks: 'Due tomorrow · ' + tgl, lewat: false };
-    return { teks: selisih + ' days left · ' + tgl, lewat: false };
+    return Math.round((new Date(y, m - 1, d) - hariIni) / 864e5);
+  }
+  function tglPendek(tenggat) {
+    const [y, m, d] = tenggat.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+  /* Prioritas: bayaran dibagi sisa waktu. Bayaran besar dan deadline makin dekat = skor makin tinggi. */
+  function skorPesanan(p) {
+    const sisa = sisaHari(p.tenggat);
+    const bobot = sisa === null ? 45 : Math.max(sisa + 1, .5);
+    return (Number(p.bayaran) || 0) / bobot;
+  }
+  function pesananTerurut() {
+    return pesanan.slice().sort((a, b) => (a.selesai - b.selesai) || (skorPesanan(b) - skorPesanan(a)) || (b.id - a.id));
+  }
+  function infoPesanan(p) {
+    const uang = 'Bayaran ' + rupiah(p.bayaran);
+    const sisa = sisaHari(p.tenggat);
+    if (sisa === null) return { teks: uang + ' · tanpa tenggat', kelas: '' };
+    const tgl = ' · ' + tglPendek(p.tenggat);
+    if (sisa < 0) return { teks: 'Terlambat ' + (-sisa) + ' hari' + tgl + ' · ' + uang, kelas: 'lewat' };
+    if (sisa === 0) return { teks: 'Jatuh tempo hari ini' + tgl + ' · ' + uang, kelas: 'h1' };
+    if (sisa === 1) return { teks: 'H-1 · jatuh tempo besok' + tgl + ' · ' + uang, kelas: 'h1' };
+    return { teks: sisa + ' hari lagi' + tgl + ' · ' + uang, kelas: '' };
   }
 
-  function gambarGoal() {
-    daftarGoal.replaceChildren();
-    goal.forEach((g) => {
-      const tercapai = g.progres >= 100;
-      const info = teksTenggat(g);
-      const tenggat = buat('p', { className: 'tenggat-goal' + (info.lewat ? ' lewat' : '') });
-      isiAngka(tenggat, info.teks);
-
-      const hapus = buat('button', { className: 'tombol-kecil hapus', type: 'button', textContent: 'Delete' });
-      hapus.setAttribute('aria-label', 'Delete goal: ' + g.nama);
-      hapus.addEventListener('click', () => { goal = goal.filter((x) => x.id !== g.id); simpanGoal(); gambarGoal(); });
-
-      const persen = buat('span', { className: 'persen' });
-      isiAngka(persen, g.progres + '%');
-      const geser = buat('input', { type: 'range', min: 0, max: 100, step: 5, value: g.progres });
-      geser.setAttribute('aria-label', 'Progress for ' + g.nama);
-      geser.addEventListener('input', () => { g.progres = Number(geser.value); isiAngka(persen, g.progres + '%'); simpanGoal(); });
-      geser.addEventListener('change', gambarGoal);
-
-      daftarGoal.append(buat('li', { className: tercapai ? 'goal-tercapai' : '' },
-        buat('div', { className: 'baris-goal' }, buat('span', { className: 'nama-goal', textContent: g.nama }), hapus),
-        tenggat,
-        buat('div', { className: 'baris-progres' }, geser, persen)));
+  const tandaRefs = [];
+  function perbaruiPeringatanPesanan() {
+    tandaRefs.forEach((r) => {
+      const info = infoPesanan(r.p);
+      r.el.className = 'tanda' + (info.kelas ? ' ' + info.kelas : '');
+      isiAngka(r.el, info.teks);
     });
-    isiAngka($('#jumlahGoal'), goal.filter((g) => g.progres >= 100).length + ' achieved');
-    $('#goalKosong').hidden = goal.length > 0;
+    const mendesak = pesanan.filter((p) => {
+      const sisa = sisaHari(p.tenggat);
+      return !p.selesai && sisa !== null && sisa <= 1;
+    });
+    const el = $('#peringatanPesanan');
+    el.hidden = mendesak.length === 0;
+    if (mendesak.length) isiAngka(el, 'Segera kerjakan tugas: ' + mendesak.map((p) => p.teks).join(', '));
   }
 
-  $('#formGoal').addEventListener('submit', (e) => {
+  function gambarPesanan() {
+    daftarPesanan.replaceChildren();
+    tandaRefs.length = 0;
+    let utamaSudah = false;
+    pesananTerurut().forEach((p) => {
+      const li = buat('li', { className: 'pesanan-kartu' + (p.selesai ? ' selesai' : '') });
+      const atas = buat('div', { className: 'baris-atas' });
+      const centang = buat('button', { className: 'centang', type: 'button' });
+      centang.setAttribute('aria-label', (p.selesai ? 'Tandai belum selesai: ' : 'Tandai selesai: ') + p.teks);
+      centang.setAttribute('aria-pressed', String(p.selesai));
+      centang.addEventListener('click', () => { p.selesai = !p.selesai; simpanPesanan(); gambarPesanan(); });
+
+      const nama = buat('span', { className: 'nama-pesanan', textContent: p.teks });
+      const ubah = buat('button', { className: 'tombol-kecil', type: 'button', textContent: 'Edit' });
+      ubah.addEventListener('click', () => mulaiUbahPesanan(li, p, nama, ubah));
+      const hapus = buat('button', { className: 'tombol-kecil hapus', type: 'button', textContent: 'Delete' });
+      hapus.setAttribute('aria-label', 'Hapus pesanan: ' + p.teks);
+      hapus.addEventListener('click', () => { pesanan = pesanan.filter((x) => x.id !== p.id); simpanPesanan(); gambarPesanan(); });
+      atas.append(centang, nama, ubah, hapus);
+
+      const meta = buat('div', { className: 'meta-pesanan' });
+      if (!p.selesai && !utamaSudah) {
+        utamaSudah = true;
+        meta.append(buat('span', { className: 'tanda utama', textContent: 'Prioritas utama' }));
+      }
+      const tanda = buat('span', { className: 'tanda' });
+      meta.append(tanda);
+      tandaRefs.push({ p, el: tanda });
+
+      li.append(atas);
+      if (p.deskripsi) li.append(buat('p', { className: 'desk-pesanan', textContent: p.deskripsi }));
+      li.append(meta);
+      daftarPesanan.append(li);
+    });
+    isiAngka($('#jumlahPesanan'), pesanan.filter((p) => !p.selesai).length + ' belum selesai');
+    $('#pesananKosong').hidden = pesanan.length > 0;
+    perbaruiPeringatanPesanan();
+  }
+
+  function mulaiUbahPesanan(li, pesananIni, elNama, tombolUbah) {
+    const isian = buat('input', { type: 'text', className: 'input-ubah', value: pesananIni.teks, maxLength: 120 });
+    isian.setAttribute('aria-label', 'Ubah nama pesanan');
+    li.querySelector('.baris-atas').replaceChild(isian, elNama);
+    tombolUbah.textContent = 'Save';
+    isian.focus();
+    isian.select();
+    let tuntas = false;
+    const akhiri = (simpanPerubahan) => {
+      if (tuntas) return;
+      tuntas = true;
+      const nilai = isian.value.trim();
+      if (simpanPerubahan && nilai) { pesananIni.teks = nilai; simpanPesanan(); }
+      gambarPesanan();
+    };
+    isian.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') akhiri(true);
+      if (e.key === 'Escape') akhiri(false);
+    });
+    isian.addEventListener('blur', () => akhiri(true));
+  }
+
+  $('#formPesanan').addEventListener('submit', (e) => {
     e.preventDefault();
-    const nama = $('#namaGoal').value.trim();
-    if (!nama) return;
-    goal.unshift({ id: Date.now(), nama, tenggat: $('#tenggatGoal').value, progres: 0 });
-    simpanGoal();
-    gambarGoal();
+    const judul = $('#judulPesanan').value.trim();
+    if (!judul) return;
+    pesanan.unshift({
+      id: Date.now(),
+      teks: judul,
+      deskripsi: $('#deskripsiPesanan').value.trim(),
+      tenggat: $('#tenggatPesanan').value,
+      bayaran: Number($('#bayaranPesanan').value) || 0,
+      selesai: false
+    });
+    simpanPesanan();
+    gambarPesanan();
     e.target.reset();
-    $('#namaGoal').focus();
+    $('#judulPesanan').focus();
   });
-  gambarGoal();
+  gambarPesanan();
+  setInterval(perbaruiPeringatanPesanan, 30000);
+
+  /* ---------- Habits ---------- */
+  let habit = simpan.ambil('dasbor.habit', []);
+  const daftarHabit = $('#daftarHabit');
+  const simpanHabit = () => simpan.tulis('dasbor.habit', habit);
+  const kunciHari = (d) => d.getFullYear() + '-' + nol(d.getMonth() + 1) + '-' + nol(d.getDate());
+  const habitSelesai = (h) => h.selesaiHari === kunciHari(new Date());
+
+  function gambarHabit() {
+    daftarHabit.replaceChildren();
+    habit.forEach((h) => {
+      const selesai = habitSelesai(h);
+      const li = buat('li', { className: selesai ? 'selesai' : '' });
+      const centang = buat('button', { className: 'centang', type: 'button' });
+      centang.setAttribute('aria-label', (selesai ? 'Mark as not done: ' : 'Mark as done: ') + h.teks);
+      centang.setAttribute('aria-pressed', String(selesai));
+      centang.addEventListener('click', () => {
+        h.selesaiHari = selesai ? '' : kunciHari(new Date());
+        simpanHabit();
+        gambarHabit();
+      });
+
+      const teks = buat('span', { className: 'teks-tugas', textContent: h.teks });
+      const ubah = buat('button', { className: 'tombol-kecil', type: 'button', textContent: 'Edit' });
+      ubah.addEventListener('click', () => mulaiUbahHabit(li, h, teks, ubah));
+      const hapus = buat('button', { className: 'tombol-kecil hapus', type: 'button', textContent: 'Delete' });
+      hapus.setAttribute('aria-label', 'Delete habit: ' + h.teks);
+      hapus.addEventListener('click', () => { habit = habit.filter((x) => x.id !== h.id); simpanHabit(); gambarHabit(); });
+
+      li.append(centang, teks, ubah, hapus);
+      daftarHabit.append(li);
+    });
+    isiAngka($('#jumlahHabit'), habit.filter(habitSelesai).length + ' done today');
+    $('#habitKosong').hidden = habit.length > 0;
+  }
+
+  function mulaiUbahHabit(li, habitIni, elTeks, tombolUbah) {
+    const isian = buat('input', { type: 'text', className: 'input-ubah', value: habitIni.teks, maxLength: 120 });
+    isian.setAttribute('aria-label', 'Edit habit');
+    li.replaceChild(isian, elTeks);
+    tombolUbah.textContent = 'Save';
+    isian.focus();
+    isian.select();
+    let tuntas = false;
+    const akhiri = (simpanPerubahan) => {
+      if (tuntas) return;
+      tuntas = true;
+      const nilai = isian.value.trim();
+      if (simpanPerubahan && nilai) { habitIni.teks = nilai; simpanHabit(); }
+      gambarHabit();
+    };
+    isian.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') akhiri(true);
+      if (e.key === 'Escape') akhiri(false);
+    });
+    isian.addEventListener('blur', () => akhiri(true));
+  }
+
+  $('#formHabit').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const isian = $('#inputHabit');
+    const nilai = isian.value.trim();
+    if (!nilai) return;
+    habit.unshift({ id: Date.now(), teks: nilai, selesaiHari: '' });
+    simpanHabit();
+    gambarHabit();
+    isian.value = '';
+    isian.focus();
+  });
+  gambarHabit();
+
+  /* Reset harian: saat tanggal berganti, ceklis hilang sendiri tanpa menghapus habitnya. */
+  let hariHabit = kunciHari(new Date());
+  setInterval(() => {
+    const k = kunciHari(new Date());
+    if (k !== hariHabit) { hariHabit = k; gambarHabit(); }
+  }, 15000);
 
   /* ---------- Quick links ---------- */
   const tautanAwal = [

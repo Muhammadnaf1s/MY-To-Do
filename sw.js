@@ -1,4 +1,4 @@
-const CACHE = 'mytodo-v4';
+const CACHE = 'mytodo-v7';
 const INTI = [
   './', 'index.html', 'css/style.css', 'js/script.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',

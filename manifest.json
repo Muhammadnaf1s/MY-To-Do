@@ -2,7 +2,7 @@
   "name": "MY To-Do",
   "id": "/",
   "short_name": "MY To-Do",
-  "description": "Tasks, goals and quick links in one place.",
+  "description": "Tasks, habits and quick links in one place.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
